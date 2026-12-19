@@ -1,0 +1,3 @@
+# Daily at 06:17. Install (keeps your existing cron jobs):
+#   (crontab -l 2>/dev/null; grep -v '^#' cron/crtsh_hunt.cron) | crontab -
+17 6 * * * $HOME/tools/crtsh_hunt/cron/run_daily.sh >> $HOME/tools/crtsh_hunt/logs/daily.log 2>&1

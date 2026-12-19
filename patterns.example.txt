@@ -1,0 +1,24 @@
+# Example patterns: copy to patterns.txt and edit (patterns.txt is git-ignored).
+#     cp patterns.example.txt patterns.txt
+#
+# Format:   regex  || crt.sh search terms
+#
+# certstream_watch.py uses only the regex, so partial words work there.
+# crtsh_hunt.py (database backend) uses the terms after "||". Each term must be
+# a WHOLE label or domain, e.g. "acme.%", "%loginportal%", "%.example-sso.com".
+#
+# Replace "acme" with the brand / subdomain tag attackers use against you, and
+# add the phishing domains you have already seen.
+
+# Hostnames that start with your brand used as a subdomain tag
+^acme\.                                         || acme.%
+acme[-.]?(sso|login|auth|key|it|help|support)   || %acme-sso%, %acmesso%, %acme-it%, %acmehelp%
+
+# Generic SSO / passkey lookalikes
+(m365|o365|ms)[-]?(sso|login|auth)\.          || %m365sso%, %o365login%, %ms-sso%, %m365-login%
+(set|my|get)[-]?passkey                         || %setpasskey%, %mypasskey%, %getpasskey%, %passkeykit%
+(set|pass)[-]?key[-]?kit\.                      || %keykit%, %passkeykit%
+
+# Microsoft / Entra themed
+entra[-]?(sso|key|auth|login|mfa)               || %entrasso%, %entra-sso%, %entrakey%, %entraauth%, %entralogin%
+(mfa|auth)[-]?(kit|setup|key)\.                 || %mfakit%, %mfasetup%, %authkit%, %authsetup%

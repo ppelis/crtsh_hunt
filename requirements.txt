@@ -1,0 +1,4 @@
+# Python packages for crtsh_hunt (install into .venv with ./setup.sh)
+# crtsh_hunt.py needs only the standard library plus the psql client
+# (sudo apt install postgresql-client). certstream_watch.py needs:
+websocket-client>=1.6

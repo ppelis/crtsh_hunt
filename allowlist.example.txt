@@ -1,0 +1,7 @@
+# Example allowlist: copy to allowlist.txt and add your own domains
+# (allowlist.txt is git-ignored). Subdomains are ignored automatically.
+#     cp allowlist.example.txt allowlist.txt
+microsoft.com
+microsoftonline.com
+office.com
+# example.com    <- your company's real domains go here

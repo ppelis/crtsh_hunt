@@ -1,0 +1,22 @@
+# Real, company-specific inputs: never commit
+patterns.txt
+allowlist.txt
+.env
+*.env
+
+# Results and state
+*.csv
+*_seen.json
+seen.json
+logs/
+
+# Local Certstream server config
+config.yml
+
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+.venv/
+*.jsonl

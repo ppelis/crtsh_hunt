@@ -1,0 +1,27 @@
+# systemd USER service for the live watcher.
+# Install:
+#   mkdir -p ~/.config/systemd/user
+#   cp systemd/certstream-watch.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now certstream-watch
+#   sudo loginctl enable-linger "$USER"     # keep running when logged out / after reboot
+#
+# Assumes the repo lives at ~/tools/crtsh_hunt and ./setup.sh has created .venv.
+# Edit the paths below if not.
+# Optional webhook: put CT_WEBHOOK=https://... in ~/.config/crtsh_hunt.env
+
+[Unit]
+Description=Certificate Transparency phishing-domain watcher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/tools/crtsh_hunt
+EnvironmentFile=-%h/.config/crtsh_hunt.env
+ExecStart=%h/tools/crtsh_hunt/.venv/bin/python -u %h/tools/crtsh_hunt/certstream_watch.py -p patterns.txt -a allowlist.txt -o live_hits.csv --state live_seen.json
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target
