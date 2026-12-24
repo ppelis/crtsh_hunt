@@ -8,3 +8,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:8080"   # only reachable from this machine
+    # Optional: your own server config, e.g. a bigger per-client websocket
+    # buffer so bursts don't trigger "client's buffer is full". Create
+    # certstream-config.yaml from the package's config.sample.yaml (see README),
+    # then uncomment these two lines and run: docker compose up -d
+    #volumes:
+    #  - ./certstream-config.yaml:/app/config.yaml:ro

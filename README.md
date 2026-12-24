@@ -109,6 +109,29 @@ Exit code `2` = new hits found (useful for alerting), `0` = none.
    Default feed URL is `ws://localhost:8080/domains-only`. Change it with `-u`
    if your Certstream server uses another port or path.
 
+### "client's buffer is full" in the Certstream log
+
+This means the watcher read certificates more slowly than the server sent them,
+so the server skipped some for it. Skipped certificates are never checked.
+
+- **Watcher speed:** it skips websocket-client's slow pure-Python UTF-8 check,
+  which roughly doubled throughput in testing. It also prints its rate every
+  5 minutes (`--stats-seconds`).
+- **Bursts:** the server can send far more than its usual rate, for example
+  while catching up after a CT log worker restarts. Give it a bigger per-client
+  buffer:
+
+  ```bash
+  ls /usr/share/doc/certstream-server-go/examples/      # from: sudo apt install certstream-server-go
+  zcat -f /usr/share/doc/certstream-server-go/examples/config.sample.yaml* > certstream-config.yaml
+  grep -n -A4 buffer_sizes certstream-config.yaml       # raise the websocket / per-client value, e.g. x10
+  ```
+
+  Then uncomment the `volumes:` lines in `docker-compose.yml` and run
+  `docker compose up -d`.
+- **Check the result:** `docker logs --since 10m certstream | grep -c "buffer is full"`
+  should drop to 0, or only appear during short bursts.
+
 ## Alerts
 
 Both tools send alerts through `notify.py` to every channel you configure in

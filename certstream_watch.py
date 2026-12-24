@@ -73,6 +73,7 @@ class Watcher:
         self.patterns = load_patterns(args.patterns)
         if not self.patterns:
             sys.exit("No usable patterns.")
+        self.searches = [c.search for c, _, _ in self.patterns]
         self.allow = load_allowlist(args.allowlist)
         self.seen = set()
         if args.state and os.path.exists(args.state):
@@ -84,6 +85,7 @@ class Watcher:
         if new_file:
             self.writer.writeheader()
         self.count = 0
+        self.count_at_report = 0
         self.last_report = time.time()
         self.pending = []          # hits waiting to be sent as one alert
         self.pending_since = None
@@ -95,6 +97,15 @@ class Watcher:
                 json.dump(sorted(self.seen), fh)
             os.replace(tmp, self.args.state)
 
+    def report(self):
+        now = time.time()
+        if now - self.last_report < self.args.stats_seconds:
+            return
+        rate = (self.count - self.count_at_report) / (now - self.last_report)
+        print(f"[.] {datetime.now():%H:%M} {self.count} certs checked, {rate:,.0f}/s",
+              file=sys.stderr)
+        self.last_report, self.count_at_report = now, self.count
+
     def handle(self, raw):
         try:
             msg = json.loads(raw)
@@ -105,12 +116,15 @@ class Watcher:
         if not names:
             return
         self.count += 1
-        if time.time() - self.last_report > 300:
-            print(f"[.] {datetime.now():%H:%M} still running, {self.count} certs checked",
-                  file=sys.stderr)
-            self.last_report = time.time()
+        if self.count % 1000 == 0:
+            self.report()
+        searches = self.searches
+        hits = [n for n in (x.strip().lstrip("*.") for x in names if x)
+                if any(f(n) for f in searches)]
+        if not hits:
+            return
         clean = sorted({n.strip().lower().lstrip("*.") for n in names if n})
-        for name in clean:
+        for name in sorted({h.lower() for h in hits}):
             if name in self.seen or allowed(name, self.allow):
                 continue
             for compiled, raw_rx, _ in self.patterns:
@@ -167,13 +181,19 @@ class Watcher:
                 on_error=lambda w, e: print(f"[!] {e}", file=sys.stderr),
             )
             started = time.time()
-            ws.run_forever(ping_interval=30, ping_timeout=10)
+            # skip_utf8_validation: websocket-client's pure-Python UTF-8 check was
+            # the main bottleneck; skipping it roughly doubles throughput. The feed
+            # is our own local server, so the check adds nothing.
+            ws.run_forever(ping_interval=30, ping_timeout=10, skip_utf8_validation=True)
             self.maybe_flush(force=True)   # don't hold alerts while reconnecting
             if time.time() - started > 60:
                 backoff = 5  # it was a healthy connection; reset backoff
             print(f"[!] disconnected; reconnecting in {backoff}s", file=sys.stderr)
             time.sleep(backoff)
             backoff = min(backoff * 2, 300)
+
+    def shutdown(self):
+        self.maybe_flush(force=True)
 
 
 def main():
@@ -191,6 +211,8 @@ def main():
     ap.add_argument("--batch-seconds", type=int, default=60,
                     help="collect hits for this long before alerting (default 60)")
     ap.add_argument("--no-notify", action="store_true", help="log hits only, send no alerts")
+    ap.add_argument("--stats-seconds", type=int, default=300,
+                    help="print throughput stats this often (default 300)")
     args = ap.parse_args()
     notify.load_env()
     if args.webhook:
@@ -203,7 +225,7 @@ def main():
     except KeyboardInterrupt:
         print("\n[*] stopped", file=sys.stderr)
     finally:
-        w.maybe_flush(force=True)
+        w.shutdown()
 
 
 if __name__ == "__main__":

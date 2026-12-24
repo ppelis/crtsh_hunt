@@ -20,3 +20,6 @@ __pycache__/
 # Virtual environment
 .venv/
 *.jsonl
+
+# Local Certstream server config
+certstream-config.yaml
